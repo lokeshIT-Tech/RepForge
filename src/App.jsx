@@ -18,7 +18,7 @@ export default function App() {
     addEventListener('hashchange', on); return () => removeEventListener('hashchange', on);
   }, []);
   const exById = useMemo(() => new Map((data?.exercises || []).map(e => [e.id, e])), [data?.exercises]);
-  if (!data) return <Welcome />;
+  if (!data || route === 'welcome') return <Welcome returning={!!data} />;
   const View = route === 'settings' ? Settings : (TABS.find(t => t[0] === route) || TABS[0])[2];
   return (
     <>
@@ -27,7 +27,7 @@ export default function App() {
         <a href="#/settings" className="icon-btn" aria-label="Settings"><Icon n="gear" /></a>
       </header>
       <main>
-        {data.sample && <a className="demo-bar" href="#/settings">You’re viewing made-up demo data. <b>Import your sheets →</b></a>}
+        {data.sample && <div className="demo-bar"><span className="grow">You’re exploring the demo with sample data.</span><a className="btn primary small" href="#/settings">Import sheets</a></div>}
         {saveFailed && <div className="demo-bar bad">This browser could not save. Download a backup from Settings.</div>}
         <View data={data} exById={exById} />
       </main>
@@ -38,17 +38,30 @@ export default function App() {
   );
 }
 
-function Welcome() {
+const FEATURES = [
+  ['today', 'Today’s workout', 'Your routine for the day, with last time’s weights beside every exercise.'],
+  ['plan', 'Any split', 'Push/pull/legs, bro split, upper/lower or your own, on the days you choose.'],
+  ['progress', 'Progress', 'Top weight, reps and volume for each exercise, plus a completion calendar.'],
+  ['download', 'Your data', 'Import your Excel sheets, search any date range and export it again.'],
+];
+const TRUST = [['check', 'Free, with no ads and no trackers'], ['check', 'In the demo, your data stays in this browser'], ['check', 'Works on phone and desktop, and installs like an app']];
+
+function Welcome({ returning }) {
   return (
-    <div className="login">
-      <div className="login-card">
-        <img className="logo-mark" src="./icons/icon.svg" alt="" />
-        <h1>RepForge</h1>
-        <p className="muted">Plan your split, log every set, and see what you lifted last time.</p>
-        <button className="btn primary full" onClick={() => { location.hash = '#/today'; startDemo(); }}>Try the demo</button>
-        <button className="btn full" disabled><b className="g">G</b> Sign in with Google · coming next</button>
-        <p className="muted xs">In the demo, everything stays in this browser.</p>
-      </div>
+    <div className="land">
+      <section className="land-hero">
+        <div className="land-brand"><img src="./icons/icon.svg" alt="" /><span>RepForge</span></div>
+        <h1>Every set,<br />on record.</h1>
+        <p className="land-sub">Plan your split, log your workouts and watch your strength and body weight over time.</p>
+        <div className="land-cta">
+          <button className="btn primary" onClick={() => { startDemo(); location.hash = '#/today'; }}>{returning ? 'Continue to the app' : 'Try the demo with sample data'}</button>
+          <button className="btn" disabled><b className="g">G</b> Sign in with Google (coming next)</button>
+        </div>
+        <ul className="land-trust">{TRUST.map(([i, t]) => <li key={t}><Icon n={i} />{t}</li>)}</ul>
+      </section>
+      <section className="land-feat" aria-label="Features">
+        {FEATURES.map(([i, t, d]) => <div className="land-f" key={t}><span className="land-fi"><Icon n={i} /></span><b>{t}</b><p>{d}</p></div>)}
+      </section>
     </div>
   );
 }

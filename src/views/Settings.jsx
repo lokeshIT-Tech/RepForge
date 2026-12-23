@@ -29,7 +29,7 @@ export default function Settings({ data }) {
 
   return (
     <>
-      <div className="page-head"><div><p className="eyebrow">RepForge</p><h1>Settings</h1></div></div>
+      <div className="page-head"><div><h1>Settings</h1><p className="sub">Data, backup and appearance</p></div></div>
       <div className="cards">
         <div className="card">
           <h2>Import your sheets</h2>
@@ -54,6 +54,7 @@ export default function Settings({ data }) {
         <div className="card">
           <h2>Appearance</h2>
           <Seg value={theme} onChange={chooseTheme} options={[['light', 'Light'], ['dark', 'Dark']]} />
+          <p><a href="#/welcome">View welcome page →</a></p>
           <h2>Google Sheet sync</h2>
           <p className="muted small">Coming next, once the Google client ID is added.</p>
           <button className="btn danger full" onClick={() => { if (confirm('Remove everything stored by this demo in this browser?')) { location.hash = ''; resetAll(); } }}>Clear data and leave demo</button>

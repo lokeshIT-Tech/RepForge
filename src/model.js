@@ -6,6 +6,13 @@ export const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 export const key = s => clean(s).toLowerCase();
 export const fmt = n => Number(n.toFixed(2)).toLocaleString('en-IN');
 export const setText = s => (s.w ? `${fmt(s.w)} kg × ${s.r}` : `${s.r} reps`);
+/** "35 kg · 8, 8, 9 reps" when the weight stays the same, otherwise each set. */
+export function summary(sets) {
+  if (!sets.length) return '';
+  const w = sets[0].w, reps = sets.map(s => s.r).join(', ');
+  if (sets.every(s => s.w === w)) return w ? `${fmt(w)} kg · ${reps} reps` : `${reps} reps`;
+  return sets.map(s => `${fmt(s.w)}×${s.r}`).join(' · ') + ' kg';
+}
 export const volume = e => e.sets.reduce((a, s) => a + s.w * s.r, 0);
 export const topWeight = e => Math.max(0, ...e.sets.map(s => s.w));
 export const totalReps = e => e.sets.reduce((a, s) => a + s.r, 0);

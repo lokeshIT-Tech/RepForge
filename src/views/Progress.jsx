@@ -19,7 +19,7 @@ export default function Progress({ data }) {
 
   return (
     <>
-      <div className="page-head"><div><p className="eyebrow">Are you getting stronger?</p><h1>Progress</h1></div></div>
+      <div className="page-head"><div><h1>Progress</h1><p className="sub">Strength and consistency over time</p></div></div>
       <Seg value={range} onChange={setRange} options={[[1, '1M'], [3, '3M'], [6, '6M'], [12, '1Y'], [0, 'All']]} />
       {!logged.length ? <p className="empty">Log a workout to see your progress here.</p> : (
         <div className="cards wide">

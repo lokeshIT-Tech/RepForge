@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Sheet, Icon, Chart } from '../ui.jsx';
 import { update } from '../store.js';
-import { sessions, uid, setText, volume, topWeight, fmt } from '../model.js';
+import { sessions, uid, summary, volume, topWeight, fmt } from '../model.js';
 import { nice, short, today } from '../dates.js';
 
 /** Log one exercise on one date, with the previous sessions underneath. */
@@ -58,7 +58,7 @@ export default function ExerciseSheet({ data, ex, date, onClose }) {
             return (
               <div className="prev" key={s.date}>
                 <div className="row between"><b>{nice(s.date)}</b>{diff !== 0 && <span className={'small ' + (diff > 0 ? 'pos' : 'neg')}>{diff > 0 ? '▲' : '▼'} {fmt(Math.abs(diff))} kg volume</span>}</div>
-                <div className="chips">{s.sets.map((x, j) => <span key={j}>{setText(x)}</span>)}</div>
+                <p className="muted">{summary(s.sets)}</p>
               </div>
             );
           })}

@@ -15,7 +15,7 @@ export default function Plan({ data, exById }) {
 
   return (
     <>
-      <div className="page-head"><div><p className="eyebrow">Your training</p><h1>Plan</h1></div></div>
+      <div className="page-head"><div><h1>Plan</h1><p className="sub">Your split, routines and exercises</p></div></div>
       <Seg value={tab} onChange={setTab} options={[['week', 'Week'], ['routines', 'Routines'], ['exercises', 'Exercises'], ['splits', 'Splits']]} />
 
       {tab === 'week' && (

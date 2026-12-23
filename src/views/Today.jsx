@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Icon, Sheet } from '../ui.jsx';
 import { update } from '../store.js';
-import { byDate, routineFor, sessions, dayStatus, streak, setText, volume, fmt } from '../model.js';
+import { byDate, routineFor, sessions, dayStatus, streak, summary, volume, fmt } from '../model.js';
 import { today, addDays, weekday, nice, short, iso, monthLabel, DAYS } from '../dates.js';
 import ExerciseSheet from './ExerciseSheet.jsx';
 import Picker from './Picker.jsx';
@@ -17,47 +17,56 @@ export default function Today({ data, exById }) {
   const doneCount = ids.filter(id => entries.some(e => e.exId === id)).length;
   const first = data.log.reduce((a, e) => (!a || e.date < a ? e.date : a), null);
 
+  const todays = ids.flatMap(id => entries.filter(e => e.exId === id));
+  const setCount = todays.reduce((a, e) => a + e.sets.length, 0);
+  const vol = Math.round(todays.reduce((a, e) => a + volume(e), 0));
+
   return (
     <>
-      <div className="page-head">
-        <div>
-          <p className="eyebrow">{date === t ? 'Today’s workout' : 'Workout on'} · {nice(date)}</p>
-          <h1>{routine?.name || (entries.length ? 'Workout' : 'Rest day')}</h1>
-        </div>
-        {date !== t && <button className="btn small" onClick={() => setDate(t)}>Back to today</button>}
-      </div>
-
       <div className="dash">
         <section>
-          <div className="row gap between">
-            <label className="pick">Doing
-              <select value={routine?.id || ''} onChange={e => update(d => ({ override: { ...d.override, [date]: e.target.value } }))}>
+          <div className="card hero">
+            <div className="row between">
+              <p className="eyebrow">{date === t ? 'Today’s workout' : 'Workout'}</p>
+              <span className="small muted">{nice(date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+            </div>
+            <p className="big">{routine?.name || (entries.length ? 'Workout' : 'Rest day')}</p>
+            <div className="figures">
+              <div><p className="eyebrow">Exercises</p><p className="mid">{doneCount}<small> / {ids.length}</small></p></div>
+              <div><p className="eyebrow">Sets</p><p className="mid">{setCount}</p></div>
+              <div><p className="eyebrow">Volume</p><p className="mid">{fmt(vol)}<small> kg</small></p></div>
+            </div>
+            <div className="progress"><span style={{ width: ids.length ? (doneCount / ids.length) * 100 + '%' : 0 }} /></div>
+            <div className="row between gap">
+              <select className="pick" aria-label="Change routine" value={routine?.id || ''} onChange={e => update(d => ({ override: { ...d.override, [date]: e.target.value } }))}>
                 <option value="">Rest / free workout</option>
                 {data.routines.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
-            </label>
-            <span className="small muted">{doneCount} of {ids.length} done</span>
+              {date !== t ? <button className="link" onClick={() => setDate(t)}>Back to today</button> : <a className="link" href="#/plan">Edit plan →</a>}
+            </div>
           </div>
-          <div className="progress"><span style={{ width: ids.length ? (doneCount / ids.length) * 100 + '%' : 0 }} /></div>
 
-          {ids.map(id => {
-            const ex = exById.get(id), mine = entries.filter(e => e.exId === id).flatMap(e => e.sets);
-            const last = sessions(data.log, id).find(s => s.date < date);
-            const show = mine.length ? mine : last?.sets;
-            return (
-              <button className={'ex' + (mine.length ? ' done' : '')} key={id} onClick={() => setOpen(id)}>
-                <span className="tick">{mine.length ? <Icon n="check" /> : null}</span>
-                <span className="grow">
-                  <b>{ex.name}</b>
-                  <small>{mine.length ? ex.group : last ? `Last · ${short(last.date)}` : `${ex.group} · not logged yet`}</small>
-                  {show && <span className={'chips' + (mine.length ? '' : ' faded')}>{show.map((s, i) => <span key={i}>{setText(s)}</span>)}</span>}
-                </span>
-                <Icon n="right" c="muted" />
-              </button>
-            );
-          })}
-          {!ids.length && <p className="empty">No workout planned. Pick a routine above, or add an exercise.</p>}
-          <button className="btn full dashed" onClick={() => setPicking(true)}><Icon n="plus" /> Add exercise</button>
+          <div className="section-head">
+            <p className="eyebrow">Exercises</p>
+            <button className="link" onClick={() => setPicking(true)}>+ Add exercise</button>
+          </div>
+          <div className="card flush">
+            {ids.map(id => {
+              const ex = exById.get(id), mine = entries.filter(e => e.exId === id).flatMap(e => e.sets);
+              const last = sessions(data.log, id).find(s => s.date < date);
+              return (
+                <button className={'ex' + (mine.length ? ' done' : '')} key={id} onClick={() => setOpen(id)}>
+                  <span className="tick">{mine.length ? <Icon n="check" /> : null}</span>
+                  <span className="grow">
+                    <b>{ex.name}</b>
+                    <small>{mine.length ? summary(mine) : last ? `Last ${short(last.date)}: ${summary(last.sets)}` : 'Not logged yet'}</small>
+                  </span>
+                  <Icon n="right" c="chev" />
+                </button>
+              );
+            })}
+            {!ids.length && <p className="empty">No workout planned. Choose a routine or add an exercise.</p>}
+          </div>
         </section>
 
         <aside>
@@ -73,7 +82,7 @@ export default function Today({ data, exById }) {
           {close => (
             <>
               <ul className="list">
-                {(days.get(day) || []).map(e => <li key={e.id}><div><span className="grow">{exById.get(e.exId)?.name}<span className="chips">{e.sets.map((s, i) => <span key={i}>{setText(s)}</span>)}</span></span></div></li>)}
+                {(days.get(day) || []).map(e => <li key={e.id}><div><span className="grow">{exById.get(e.exId)?.name}<small>{summary(e.sets)}</small></span></div></li>)}
               </ul>
               <button className="btn primary full" onClick={() => { setDate(day); close(); scrollTo(0, 0); }}>{days.has(day) ? 'Edit this day' : 'Log a workout for this day'}</button>
             </>

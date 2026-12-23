@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Icon, Seg } from '../ui.jsx';
-import { byDate, setText, volume, fmt, sessions } from '../model.js';
+import { byDate, summary, volume, fmt, sessions } from '../model.js';
 import { today, addMonths, nice } from '../dates.js';
 import { exportLog } from '../files.js';
 import ExerciseSheet from './ExerciseSheet.jsx';
@@ -18,7 +18,7 @@ export default function History({ data, exById }) {
 
   return (
     <>
-      <div className="page-head"><div><p className="eyebrow">Everything you’ve lifted</p><h1>History</h1></div></div>
+      <div className="page-head"><div><h1>History</h1><p className="sub">Search and export past workouts</p></div></div>
       <Seg value={tab} onChange={setTab} options={[['log', 'Search by date'], ['last', 'Last by muscle']]} />
 
       {tab === 'log' && (
@@ -54,7 +54,7 @@ export default function History({ data, exById }) {
                 {list.map(e => (
                   <button className="hist" key={e.id} onClick={() => setOpen({ id: e.exId, date: d })}>
                     <span>{exById.get(e.exId)?.name}</span>
-                    <span className="chips">{e.sets.map((s, i) => <span key={i}>{setText(s)}</span>)}</span>
+                    <small>{summary(e.sets)}</small>
                   </button>
                 ))}
               </div>
@@ -77,7 +77,7 @@ export default function History({ data, exById }) {
                 {[...new Set(mine.filter(e => e.date === d).map(e => e.exId))].map(id => (
                   <button className="hist" key={id} onClick={() => setOpen({ id, date: d })}>
                     <span>{exById.get(id)?.name}</span>
-                    <span className="chips">{sessions(mine, id)[0].sets.map((s, i) => <span key={i}>{setText(s)}</span>)}</span>
+                    <small>{summary(sessions(mine, id)[0].sets)}</small>
                   </button>
                 ))}
               </div>

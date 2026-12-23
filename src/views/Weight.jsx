@@ -18,7 +18,7 @@ export default function Weight({ data }) {
   return (
     <>
       <div className="page-head">
-        <div><p className="eyebrow">Weight monitor</p><h1>Body weight</h1></div>
+        <div><h1>Body weight</h1><p className="sub">Weight monitor</p></div>
         <button className="btn primary small" onClick={() => setEdit({ person, date: today(), kg: '' })}><Icon n="plus" /> Add</button>
       </div>
       {people.length > 1 && <Seg value={person} onChange={setPicked} options={people.map(p => [p, p])} />}
