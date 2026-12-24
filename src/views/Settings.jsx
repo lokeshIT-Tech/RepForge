@@ -7,6 +7,8 @@ import { today, nice } from '../dates.js';
 
 export default function Settings({ data }) {
   const [theme, setTheme] = useState(document.documentElement.dataset.theme);
+  const [size, setSize] = useState(document.documentElement.style.fontSize || '16px');
+  const chooseSize = v => { setSize(v); document.documentElement.style.fontSize = v; try { localStorage.setItem('rf_text', v); } catch {} };
   const [busy, setBusy] = useState(false), [report, setReport] = useState(null), [error, setError] = useState('');
   const chooseTheme = v => { setTheme(v); document.documentElement.dataset.theme = v; try { localStorage.setItem('rf_theme', v); } catch {} };
 
@@ -18,7 +20,7 @@ export default function Settings({ data }) {
       const read = await readFiles(files);
       if (!read.backup && !read.log.length && !read.weights.length) throw new Error('No workout or weight rows found in that file.');
       const parts = read.backup ? ['the backup'] : [read.log.length && `${fmt(read.log.length)} workout entries`, read.weights.length && `${fmt(read.weights.length)} weight entries`].filter(Boolean);
-      if (!data.sample && !confirm(`Import ${parts.join(' and ')}? This replaces the matching data in the app.`)) return;
+      if (!data.sample && !confirm(read.backup ? 'Restore this backup? It replaces everything in the app.' : `Import ${parts.join(' and ')}? Rows for the same day are updated; everything else you logged is kept.`)) return;
       const next = merged(data, read);
       update(next);
       setReport({ log: next.log.length, days: new Set(next.log.map(x => x.date)).size, sets: next.log.reduce((a, x) => a + x.sets.length, 0),
@@ -54,6 +56,8 @@ export default function Settings({ data }) {
         <div className="card">
           <h2>Appearance</h2>
           <Seg value={theme} onChange={chooseTheme} options={[['light', 'Light'], ['dark', 'Dark']]} />
+          <h2>Text size</h2>
+          <Seg value={size} onChange={chooseSize} options={[['14.5px', 'Small'], ['16px', 'Normal'], ['18px', 'Large']]} />
           <p><a href="#/welcome">View welcome page →</a></p>
           <h2>Google Sheet sync</h2>
           <p className="muted small">Coming next, once the Google client ID is added.</p>

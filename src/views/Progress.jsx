@@ -8,7 +8,7 @@ export default function Progress({ data }) {
   data.log.forEach(e => (counts[e.exId] = (counts[e.exId] || 0) + 1));
   const logged = data.exercises.filter(e => counts[e.id]).sort((a, b) => counts[b.id] - counts[a.id]);
   const [picked, setPicked] = useState(''), [range, setRange] = useState(6), [metric, setMetric] = useState('weight');
-  const exId = picked || logged[0]?.id;
+  const exId = counts[picked] ? picked : logged[0]?.id;
   const from = range ? addMonths(today(), -range) : '';
   const all = sessions(data.log, exId).reverse();
   const mine = all.filter(s => s.date >= from);

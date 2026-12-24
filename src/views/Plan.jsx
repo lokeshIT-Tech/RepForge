@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, Seg, Sheet } from '../ui.jsx';
+import { Icon, Tabs, Sheet } from '../ui.jsx';
 import { update, setWeek } from '../store.js';
 import { TEMPLATES, applyTemplate, planFromHistory } from '../plans.js';
 import { uid, clean, key } from '../model.js';
@@ -16,7 +16,7 @@ export default function Plan({ data, exById }) {
   return (
     <>
       <div className="page-head"><div><h1>Plan</h1><p className="sub">Your split, routines and exercises</p></div></div>
-      <Seg value={tab} onChange={setTab} options={[['week', 'Week'], ['routines', 'Routines'], ['exercises', 'Exercises'], ['splits', 'Splits']]} />
+      <Tabs value={tab} onChange={setTab} options={[['week', 'Week'], ['routines', 'Routines'], ['exercises', 'Exercises'], ['splits', 'Splits']]} />
 
       {tab === 'week' && (
         <div className="card">

@@ -19,6 +19,7 @@ export default function ExerciseSheet({ data, ex, date, onClose }) {
   const others = d => d.log.filter(e => !(e.exId === ex.id && e.date === date));
 
   const save = close => {
+    if (sets.some(s => s.r === '' && s.w !== '' && current)) return setError('Enter reps for every set, or remove the empty one with ✕.');
     const out = sets.filter(s => s.r !== '').map(s => ({ w: +s.w || 0, r: +s.r }));
     if (!out.length) return setError('Enter the reps for at least one set.');
     if (out.some(s => !(s.r >= 0 && s.w >= 0))) return setError('Weight and reps must be numbers, 0 or more.');
@@ -41,7 +42,7 @@ export default function ExerciseSheet({ data, ex, date, onClose }) {
               </div>
             ))}
           </div>
-          <div className="row between">
+          <div className="row between gap set-actions">
             <button className="btn small" onClick={() => setSets([...sets, { w: sets.at(-1).w, r: '' }])}><Icon n="plus" /> Add set</button>
             {last && !current && <button className="btn small" onClick={() => setSets(last.sets.map(s => ({ w: String(s.w), r: String(s.r) })))}>Same as last time</button>}
           </div>

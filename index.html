@@ -13,9 +13,17 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="RepForge">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem("rf_theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
+  <script>try{var z=localStorage.getItem("rf_text");if(z)document.documentElement.style.fontSize=z}catch(e){}</script>
 </head>
 <body>
   <div id="root"></div>
+  <script>
+  // Some phones open installed apps at desktop width (~980px), so everything looks wrong. Make them measure the screen again.
+  (function(){var vp=document.querySelector('meta[name=viewport]'),C=vp.content;
+    function fix(){try{if(!matchMedia('(pointer:coarse)').matches)return;var sw=Math.min(screen.width,screen.height);
+      if(sw&&document.documentElement.clientWidth>sw*1.25){vp.content='width='+sw+', initial-scale=1, minimum-scale=1, viewport-fit=cover';setTimeout(function(){vp.content=C},60)}}catch(e){}}
+    fix();addEventListener('load',fix);addEventListener('pageshow',fix);addEventListener('orientationchange',function(){setTimeout(fix,300)})})();
+  </script>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

@@ -17,12 +17,16 @@ export const Logo = () => <img src="./icons/icon.svg" alt="" />;
 /** Slides up from the bottom (a centred card on wide screens). Close with ✕, Esc, backdrop or swipe down. */
 export function Sheet({ title, sub, onClose, children }) {
   const [open, setOpen] = useState(false), ref = useRef(null), drag = useRef(null);
-  const close = () => { setOpen(false); setTimeout(onClose, 200); };
+  const done = useRef(false);
+  const finish = () => { if (done.current) return; done.current = true; setOpen(false); setTimeout(onClose, 200); };
+  const close = () => { if (history.state?.rfSheet) history.back(); else finish(); };
   useEffect(() => {
     const t = setTimeout(() => setOpen(true), 10);
     const esc = e => e.key === 'Escape' && close();
+    if (!history.state?.rfSheet) history.pushState({ rfSheet: true }, '');
+    addEventListener('popstate', finish);
     addEventListener('keydown', esc); document.body.classList.add('no-scroll');
-    return () => { clearTimeout(t); removeEventListener('keydown', esc); document.body.classList.remove('no-scroll'); };
+    return () => { clearTimeout(t); removeEventListener('keydown', esc); removeEventListener('popstate', finish); document.body.classList.remove('no-scroll'); };
   }, []);
   const move = e => {
     if (drag.current === null) return;
@@ -86,4 +90,9 @@ export function Chart({ points, unit = '', bars = false, height = 170, digits = 
 
 export const Seg = ({ value, options, onChange }) => (
   <div className="seg">{options.map(([v, l]) => <button key={v} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>{l}</button>)}</div>
+);
+
+/** Underlined page tabs. */
+export const Tabs = ({ value, options, onChange }) => (
+  <div className="tabs" role="tablist">{options.map(([v, l]) => <button key={v} role="tab" aria-selected={v === value} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>{l}</button>)}</div>
 );

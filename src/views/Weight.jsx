@@ -37,8 +37,8 @@ export default function Weight({ data }) {
         <aside>
           <div className="card">
             <h2>Entries <span className="count">{all.length}</span></h2>
-            {[...all].reverse().slice(0, limit).map(w => (
-              <button className="kv" key={w.date + w.kg} onClick={() => setEdit({ ...w, kg: String(w.kg), old: w })}><span>{nice(w.date)}</span><b>{kg(w.kg)} kg</b></button>
+            {[...all].reverse().slice(0, limit).map((w, i) => (
+              <button className="kv" key={w.date + w.kg + i} onClick={() => setEdit({ ...w, kg: String(w.kg), old: w })}><span>{nice(w.date)}</span><b>{kg(w.kg)} kg</b></button>
             ))}
             {all.length > limit && <button className="btn full" onClick={() => setLimit(limit + 100)}>Show more</button>}
           </div>
@@ -66,7 +66,7 @@ function WeightSheet({ entry, onSaved, onClose }) {
             <button className="btn primary full" onClick={() => {
               const v = +String(form.kg).replace(',', '.'), person = clean(form.person);
               if (!person || !form.date || !(v > 0 && v < 500)) return setError('Enter a name, date and a weight in kg.');
-              update(d => ({ weights: [...without(d), { person, date: form.date, kg: v }] })); onSaved(person); close();
+              update(d => ({ weights: [...without(d).filter(w => entry.old || w.person !== person || w.date !== form.date), { person, date: form.date, kg: v }] })); onSaved(person); close();
             }}>Save</button>
           </div>
         </>

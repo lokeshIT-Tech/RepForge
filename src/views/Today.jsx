@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon, Sheet } from '../ui.jsx';
 import { update } from '../store.js';
 import { byDate, routineFor, sessions, dayStatus, streak, summary, volume, fmt } from '../model.js';
@@ -8,12 +8,14 @@ import Picker from './Picker.jsx';
 
 export default function Today({ data, exById }) {
   const t = today();
-  const [date, setDate] = useState(t), [open, setOpen] = useState(null), [picking, setPicking] = useState(false), [day, setDay] = useState(null);
-  const [extra, setExtra] = useState({});
+  const [picked, setDate] = useState(null), [open, setOpen] = useState(null), [picking, setPicking] = useState(false), [day, setDay] = useState(null);
+  const date = picked || t;
+  const [, tick] = useState(0);
+  useEffect(() => { const f = () => tick(n => n + 1); addEventListener('focus', f); document.addEventListener('visibilitychange', f); return () => { removeEventListener('focus', f); document.removeEventListener('visibilitychange', f); }; }, []);
   const days = byDate(data.log);
   const entries = days.get(date) || [];
   const routine = routineFor(data, date, entries);
-  const ids = [...new Set([...(routine?.exercises || []), ...entries.map(e => e.exId), ...(extra[date] || [])])].filter(id => exById.has(id));
+  const ids = [...new Set([...(routine?.exercises || []), ...entries.map(e => e.exId), ...(data.extra?.[date] || [])])].filter(id => exById.has(id));
   const doneCount = ids.filter(id => entries.some(e => e.exId === id)).length;
   const first = data.log.reduce((a, e) => (!a || e.date < a ? e.date : a), null);
 
@@ -30,7 +32,7 @@ export default function Today({ data, exById }) {
               <p className="eyebrow">{date === t ? 'Today’s workout' : 'Workout'}</p>
               <span className="small muted">{nice(date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
             </div>
-            <p className="big">{routine?.name || (entries.length ? 'Workout' : 'Rest day')}</p>
+            <p className="hero-title">{routine?.name || (entries.length ? 'Workout' : 'Rest day')}</p>
             <div className="figures">
               <div><p className="eyebrow">Exercises</p><p className="mid">{doneCount}<small> / {ids.length}</small></p></div>
               <div><p className="eyebrow">Sets</p><p className="mid">{setCount}</p></div>
@@ -42,14 +44,18 @@ export default function Today({ data, exById }) {
                 <option value="">Rest / free workout</option>
                 {data.routines.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
-              {date !== t ? <button className="link" onClick={() => setDate(t)}>Back to today</button> : <a className="link" href="#/plan">Edit plan →</a>}
+              {date !== t ? <button className="link" onClick={() => setDate(null)}>Back to today</button> : <a className="link" href="#/progress">Progress →</a>}
             </div>
           </div>
 
-          <div className="section-head">
-            <p className="eyebrow">Exercises</p>
-            <button className="link" onClick={() => setPicking(true)}>+ Add exercise</button>
+          <div className="quick">
+            <button onClick={() => setPicking(true)}><span className="qi"><Icon n="plus" /></span>Exercise</button>
+            <a href="#/weight"><span className="qi g"><Icon n="weight" /></span>Weight</a>
+            <a href="#/history"><span className="qi a"><Icon n="history" /></span>History</a>
+            <a href="#/plan"><span className="qi r"><Icon n="plan" /></span>Plan</a>
           </div>
+
+          <p className="eyebrow section-head">Exercises</p>
           <div className="card flush">
             {ids.map(id => {
               const ex = exById.get(id), mine = entries.filter(e => e.exId === id).flatMap(e => e.sets);
@@ -67,16 +73,17 @@ export default function Today({ data, exById }) {
             })}
             {!ids.length && <p className="empty">No workout planned. Choose a routine or add an exercise.</p>}
           </div>
+          <button className="btn full dashed" onClick={() => setPicking(true)}><Icon n="plus" /> Add exercise</button>
         </section>
 
         <aside>
-          <Calendar data={data} days={days} first={first} selected={date} onPick={d => (d === t ? setDate(t) : setDay(d))} />
+          <Calendar data={data} days={days} first={first} selected={date} onPick={d => (d === t ? setDate(null) : setDay(d))} />
           <WeekCard data={data} days={days} first={first} exById={exById} />
         </aside>
       </div>
 
       {open && exById.has(open) && <ExerciseSheet data={data} ex={exById.get(open)} date={date} onClose={() => setOpen(null)} />}
-      {picking && <Picker data={data} exclude={ids} onPick={id => setExtra(x => ({ ...x, [date]: [...(x[date] || []), id] }))} onClose={() => setPicking(false)} />}
+      {picking && <Picker data={data} exclude={ids} onPick={id => update(d => ({ extra: { ...d.extra, [date]: [...(d.extra?.[date] || []), id] } }))} onClose={() => setPicking(false)} />}
       {day && (
         <Sheet title={nice(day)} sub={days.has(day) ? `${days.get(day).length} exercises logged` : dayStatus(data, days, first, day) === 'missed' ? 'Missed: nothing logged' : 'Nothing logged'} onClose={() => setDay(null)}>
           {close => (
@@ -138,7 +145,7 @@ function WeekCard({ data, days, first, exById }) {
   const max = Math.max(1, ...groups.map(g => g[1]));
   return (
     <>
-      <div className="stats">
+      <div className="stats two">
         <div className="card"><p className="eyebrow">Streak</p><p className="mid">{streak(data, days, first)}<small> days</small></p></div>
         <div className="card"><p className="eyebrow">This week</p><p className="mid">{new Set(week.map(e => e.date)).size}<small> workouts</small></p></div>
         <div className="card"><p className="eyebrow">Week volume</p><p className="mid">{fmt(Math.round(week.reduce((a, e) => a + volume(e), 0)))}<small> kg</small></p></div>

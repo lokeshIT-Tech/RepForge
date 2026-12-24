@@ -14,6 +14,7 @@ let data = local.load();
 const subs = new Set();
 const emit = () => subs.forEach(f => f());
 export let saveFailed = false;
+addEventListener('storage', e => { if (e.key === KEY) { data = local.load(); emit(); } });
 
 export const useData = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), () => data);
 export function update(change) {

@@ -34,7 +34,7 @@ export async function readFiles(files) {
   for (const file of files) {
     if (file.name.endsWith('.json')) {
       const b = JSON.parse(await file.text());
-      if (!b.log || !b.exercises || !b.weights) throw new Error(`${file.name} is not a RepForge backup`);
+      if (![b.log, b.exercises, b.weights, b.routines, b.week, b.planHistory].every(Array.isArray)) throw new Error(`${file.name} is not a RepForge backup`);
       out.backup = b; continue;
     }
     const X = await XLSX();
@@ -67,22 +67,34 @@ export async function readFiles(files) {
   return out;
 }
 
-/** Turn what was read into the new app data. Workouts and weights each replace only when the files contain them. */
+/**
+ * Turn what was read into the new app data. A first import replaces the demo data. Later imports add the file's rows
+ * and keep anything you logged in the app that the file doesn't have, plus your plan.
+ */
 export function merged(current, read) {
   if (read.backup) return { ...read.backup, sample: false };
-  let next = { ...current };
-  if (read.log.length) {
-    const plan = planFromHistory(read.exercises, read.log);
-    const first = read.log.reduce((a, e) => (e.date < a ? e.date : a), today());
-    next = { ...next, exercises: read.exercises, log: read.log, ...plan, override: {}, planHistory: [{ from: first, days: plan.week.map(Boolean) }] };
+  if (!read.log.length && !read.weights.length) return current;
+  if (current.sample) {
+    let next = { ...current, log: [], weights: read.weights, override: {}, planHistory: [{ from: today(), days: current.week.map(Boolean) }], sample: false };
+    if (read.log.length) {
+      const plan = planFromHistory(read.exercises, read.log);
+      const first = read.log.reduce((a, e) => (e.date < a ? e.date : a), today());
+      next = { ...next, exercises: read.exercises, log: read.log, ...plan, planHistory: [{ from: first, days: plan.week.map(Boolean) }] };
+    }
+    return next;
   }
-  if (read.weights.length) next.weights = read.weights;
-  else if (current.sample && read.log.length) next.weights = [];
-  if (read.log.length || read.weights.length) {
-    if (current.sample && !read.log.length) next = { ...next, log: [], planHistory: [{ from: today(), days: current.week.map(Boolean) }], override: {} };
-    next.sample = false;
+  const exercises = [...current.exercises], byName = new Map(exercises.map(e => [key(e.name), e.id])), ids = new Map();
+  for (const e of read.exercises) {
+    if (!byName.has(key(e.name))) { exercises.push(e); byName.set(key(e.name), e.id); }
+    ids.set(e.id, byName.get(key(e.name)));
   }
-  return next;
+  const rows = read.log.map(e => ({ ...e, exId: ids.get(e.exId) }));
+  const inFile = new Set(rows.map(e => e.date + e.exId)), weighed = new Set(read.weights.map(w => key(w.person) + w.date));
+  return {
+    ...current, exercises,
+    log: [...current.log.filter(e => !inFile.has(e.date + e.exId)), ...rows],
+    weights: [...current.weights.filter(w => !weighed.has(key(w.person) + w.date)), ...read.weights],
+  };
 }
 
 const rowsFor = (entries, exById) => {

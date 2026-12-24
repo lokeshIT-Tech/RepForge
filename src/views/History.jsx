@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, Seg } from '../ui.jsx';
+import { Icon, Tabs } from '../ui.jsx';
 import { byDate, summary, volume, fmt, sessions } from '../model.js';
 import { today, addMonths, nice } from '../dates.js';
 import { exportLog } from '../files.js';
@@ -19,12 +19,12 @@ export default function History({ data, exById }) {
   return (
     <>
       <div className="page-head"><div><h1>History</h1><p className="sub">Search and export past workouts</p></div></div>
-      <Seg value={tab} onChange={setTab} options={[['log', 'Search by date'], ['last', 'Last by muscle']]} />
+      <Tabs value={tab} onChange={setTab} options={[['log', 'Search by date'], ['last', 'Last by muscle']]} />
 
       {tab === 'log' && (
         <>
           <div className="card">
-            <div className="filter-chips">
+            <div className="seg">
               {quick.map(([l, n]) => {
                 const f = n ? addMonths(t, -n) : first;
                 return <button key={l} className={from === f && to === t ? 'on' : ''} onClick={() => { setFrom(f); setTo(t); setLimit(15); }}>{l}</button>;
