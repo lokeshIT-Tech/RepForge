@@ -83,7 +83,8 @@ export function merged(current, read) {
     }
     return next;
   }
-  const exercises = [...current.exercises], byName = new Map(exercises.map(e => [key(e.name), e.id])), ids = new Map();
+  const exercises = [...current.exercises], byName = new Map(), ids = new Map();
+  for (const e of exercises) for (const n of [...(e.aka || []), e.name]) byName.set(key(n), e.id);
   for (const e of read.exercises) {
     if (!byName.has(key(e.name))) { exercises.push(e); byName.set(key(e.name), e.id); }
     ids.set(e.id, byName.get(key(e.name)));

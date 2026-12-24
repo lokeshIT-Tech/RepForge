@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { Icon, Tabs, Sheet } from '../ui.jsx';
-import { update, setWeek } from '../store.js';
+import { update } from '../store.js';
+import * as act from '../actions.js';
 import { TEMPLATES, applyTemplate, planFromHistory } from '../plans.js';
-import { uid, clean, key } from '../model.js';
+import { clean, key } from '../model.js';
 import { DAY_NAMES } from '../dates.js';
 import Picker from './Picker.jsx';
 
 export default function Plan({ data, exById }) {
   const [tab, setTab] = useState('week'), [picking, setPicking] = useState(null), [editing, setEditing] = useState(null);
-  const change = (id, fn) => update(d => ({ routines: d.routines.map(r => (r.id === id ? fn(r) : r)) }));
+  const change = (id, fn) => update(d => act.changeRoutine(d, id, fn));
   const move = (r, i, by) => change(r.id, x => { const a = [...x.exercises]; [a[i], a[i + by]] = [a[i + by], a[i]]; return { ...x, exercises: a }; });
-  const applyPlan = plan => { update({ exercises: plan.exercises || data.exercises, override: {} }); setWeek(plan.week, plan.routines); setTab('week'); };
+  const applyPlan = plan => { update(d => act.applySplit(d, plan)); setTab('week'); };
   const groups = [...new Set(data.exercises.map(e => e.group))];
 
   return (
@@ -26,7 +27,7 @@ export default function Plan({ data, exById }) {
             return (
               <div className="week-row" key={name}>
                 <b>{name}</b>
-                <select className="field" value={r?.id || ''} aria-label={name} onChange={e => setWeek(data.week.map((v, j) => (j === i ? e.target.value || null : v)))}>
+                <select className="field" value={r?.id || ''} aria-label={name} onChange={e => update(d => act.setWeek(d, d.week.map((v, j) => (j === i ? e.target.value || null : v))))}>
                   <option value="">Rest</option>
                   {data.routines.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </select>
@@ -43,9 +44,10 @@ export default function Plan({ data, exById }) {
             {data.routines.map(r => (
               <div className="card" key={r.id}>
                 <div className="row gap">
-                  <input className="title-input" defaultValue={r.name} key={r.name} aria-label="Routine name" onBlur={e => { const v = clean(e.target.value); if (v) change(r.id, x => ({ ...x, name: v })); else e.target.value = r.name; }} />
-                  <button className="icon-btn" aria-label={`Delete ${r.name}`} onClick={() => confirm(`Delete “${r.name}”? Logged workouts are kept.`) && setWeek(data.week.map(v => (v === r.id ? null : v)), data.routines.filter(x => x.id !== r.id))}><Icon n="trash" /></button>
+                  <input className="title-input" defaultValue={r.name} key={r.name} aria-label="Routine name" onBlur={e => { const v = clean(e.target.value); if (v && v !== r.name) update(d => act.renameRoutine(d, r.id, v)); else e.target.value = r.name; }} />
+                  <button className="icon-btn" aria-label={`Delete ${r.name}`} onClick={() => confirm(`Delete “${r.name}”? Logged workouts are kept.`) && update(d => act.deleteRoutine(d, r.id))}><Icon n="trash" /></button>
                 </div>
+                <p className="used">{act.daysOf(data, r.id).join(', ') || 'Not on any day yet: assign it in Week'}</p>
                 {r.exercises.map((id, i) => (
                   <div className="ex-line" key={id}>
                     <span className="grow">{exById.get(id)?.name}<small>{exById.get(id)?.group}</small></span>
@@ -58,7 +60,7 @@ export default function Plan({ data, exById }) {
               </div>
             ))}
           </div>
-          <button className="btn primary full" onClick={() => update(d => ({ routines: [...d.routines, { id: uid(), name: 'New routine', exercises: [] }] }))}><Icon n="plus" /> New routine</button>
+          <button className="btn primary full" onClick={() => update(act.addRoutine)}><Icon n="plus" /> New routine</button>
         </>
       )}
 
@@ -70,7 +72,7 @@ export default function Plan({ data, exById }) {
               <div className="card" key={g}>
                 <h2>{g} <span className="count">{data.exercises.filter(e => e.group === g).length}</span></h2>
                 {data.exercises.filter(e => e.group === g).map(e => (
-                  <div className="ex-line" key={e.id}><span className="grow">{e.name}</span><button className="icon-btn" onClick={() => setEditing(e)} aria-label={`Edit ${e.name}`}><Icon n="edit" /></button></div>
+                  <div className="ex-line" key={e.id}><span className="grow">{e.name}<small>{act.routinesWith(data, e.id).join(' · ') || 'Not in a routine'}</small></span><button className="icon-btn" onClick={() => setEditing(e)} aria-label={`Edit ${e.name}`}><Icon n="edit" /></button></div>
                 ))}
               </div>
             ))}
@@ -117,13 +119,12 @@ function EditExercise({ data, ex, groups, onClose }) {
           <div className="row gap mt">
             {ex.id && <button className="btn danger" aria-label="Delete exercise" onClick={() => {
               if (used) return setError(`It has ${used} logged entries, so it can’t be deleted. Rename it instead.`);
-              update(d => ({ exercises: d.exercises.filter(e => e.id !== ex.id), routines: d.routines.map(r => ({ ...r, exercises: r.exercises.filter(v => v !== ex.id) })) })); close();
+              update(d => act.deleteExercise(d, ex.id)); close();
             }}><Icon n="trash" /></button>}
             <button className="btn primary full" onClick={() => {
               if (!clean(name) || !clean(group)) return setError('Enter a name and a muscle group.');
               if (data.exercises.some(e => e.id !== ex.id && key(e.name) === key(name))) return setError('An exercise with this name already exists.');
-              const x = { id: ex.id || uid(), name: clean(name), group: clean(group) };
-              update(d => ({ exercises: ex.id ? d.exercises.map(e => (e.id === ex.id ? x : e)) : [...d.exercises, x] })); close();
+              update(d => act.saveExercise(d, { id: ex.id, name, group })); close();
             }}>Save</button>
           </div>
         </>

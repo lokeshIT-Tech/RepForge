@@ -37,8 +37,12 @@ export function applyTemplate(tpl, exercises) {
   const list = [...exercises];
   const inGroup = g => {
     const same = x => key(x.group) === key(g) || (g === 'Forearm' && key(x.group) === 'forehand');
-    if (!list.some(same)) LIBRARY[g].forEach(name => list.push({ id: uid(), name, group: g }));
-    return list.filter(same);
+    if (list.some(same)) return list.filter(same);
+    return LIBRARY[g].map(name => {
+      let x = list.find(e => [e.name, ...(e.aka || [])].some(n => key(n) === key(name)));
+      if (!x) list.push((x = { id: uid(), name, group: g }));
+      return x;
+    });
   };
   const routines = tpl.routines.map(([name, parts]) => ({ id: uid(), name, exercises: parts.flatMap(([g, n, skip]) => {
     const a = inGroup(g);
