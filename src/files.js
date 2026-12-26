@@ -74,8 +74,8 @@ export async function readFiles(files) {
 export function merged(current, read) {
   if (read.backup) return { ...read.backup, sample: false };
   if (!read.log.length && !read.weights.length) return current;
-  if (current.sample) {
-    let next = { ...current, log: [], weights: read.weights, override: {}, planHistory: [{ from: today(), days: current.week.map(Boolean) }], sample: false };
+  if (current.sample || (current.fresh && !current.log.length && !current.weights.length)) {
+    let next = { ...current, fresh: false, log: [], weights: read.weights, override: {}, planHistory: [{ from: today(), days: current.week.map(Boolean) }], sample: false };
     if (read.log.length) {
       const plan = planFromHistory(read.exercises, read.log);
       const first = read.log.reduce((a, e) => (e.date < a ? e.date : a), today());

@@ -19,3 +19,10 @@ export function seed() {
   }
   return { ...plan, log, weights, override: {}, planHistory: [{ from: start, days: plan.week.map(Boolean) }], sample: true };
 }
+
+/** A new account: the exercise library and a push/pull/legs week, nothing logged. */
+export function starter() {
+  const exercises = Object.entries(LIBRARY).flatMap(([group, names]) => names.map(name => ({ id: uid(), name, group })));
+  const plan = applyTemplate(TEMPLATES.ppl, exercises);
+  return { ...plan, log: [], weights: [], override: {}, extra: {}, planHistory: [{ from: today(), days: plan.week.map(Boolean) }], sample: false, fresh: true };
+}
