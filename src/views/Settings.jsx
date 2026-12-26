@@ -3,8 +3,8 @@ import { Icon, Seg } from '../ui.jsx';
 import { update, resetDemo, useSync, signIn, signOut, sync } from '../store.js';
 import { sheetUrl } from '../google.js';
 import { InstallButton } from '../install.jsx';
-import { readFiles, merged, save } from '../files.js';
-import { fmt } from '../model.js';
+import { readFiles, merged, exportAll } from '../files.js';
+import { fmt, canImport } from '../model.js';
 import { today, nice } from '../dates.js';
 
 export default function Settings({ data }) {
@@ -21,9 +21,7 @@ export default function Settings({ data }) {
     setError(''); setReport(null); setBusy(true);
     try {
       const read = await readFiles(files);
-      if (!read.backup && !read.log.length && !read.weights.length) throw new Error('No workout or weight rows found in that file.');
-      const parts = read.backup ? ['the backup'] : [read.log.length && `${fmt(read.log.length)} workout entries`, read.weights.length && `${fmt(read.weights.length)} weight entries`].filter(Boolean);
-      if (!data.sample && !(data.fresh && !data.log.length) && !confirm(read.backup ? 'Restore this backup? It replaces everything in the app.' : `Import ${parts.join(' and ')}? Rows for the same day are updated; everything else you logged is kept.`)) return;
+      if (!read.log.length && !read.weights.length) throw new Error('No workout or weight rows found in that file.');
       const next = merged(data, read);
       update(next);
       setReport({ log: next.log.length, days: new Set(next.log.map(x => x.date)).size, sets: next.log.reduce((a, x) => a + x.sets.length, 0),
@@ -36,12 +34,15 @@ export default function Settings({ data }) {
     <>
       <div className="page-head"><div><h1>Settings</h1><p className="sub">Data, backup and appearance</p></div></div>
       <div className="cards">
-        <div className="card">
-          <h2>Import your sheets</h2>
-          <p className="muted small">In Google Sheets choose File → Download → Microsoft Excel. Select both files together (workout tracker and weight monitor). {signedIn ? ' They are read on this device, then saved to your RepForge sheet.' : ' They are read on this device and not uploaded anywhere.'}</p>
-          <label className={'btn primary full' + (busy ? ' busy' : '')}><Icon n="upload" /> {busy ? 'Reading…' : 'Choose .xlsx files'}
-            <input type="file" accept=".xlsx,.json" multiple hidden onChange={importFiles} disabled={busy} />
-          </label>
+        {(canImport(data) || report) && <div className="card">
+          <h2>Import your data</h2>
+          {!report && <>
+            <p className="muted small">Fill the sample Excel file with your past workouts and body weight, then import it. Import is offered only while you have no data.</p>
+            <a className="btn full" href="./RepForge_Template.xlsx" download><Icon n="download" /> Download sample Excel</a>
+            <label className={'btn primary full' + (busy ? ' busy' : '')}><Icon n="upload" /> {busy ? 'Reading…' : 'Import Excel file'}
+              <input type="file" accept=".xlsx" multiple hidden onChange={importFiles} disabled={busy} />
+            </label>
+          </>}
           {error && <p className="neg small" role="alert">{error}</p>}
           {report && (
             <div className="result" role="status">
@@ -50,11 +51,11 @@ export default function Settings({ data }) {
               <a href="#/today">Open today →</a>
             </div>
           )}
-        </div>
+        </div>}
         <div className="card">
-          <h2>Backup</h2>
-          <p className="muted small">{signedIn ? 'Your data is in your Google Sheet. You can also download a copy.' : 'Demo data lives only in this browser. Download a backup now and then; import it on another device to carry everything over.'}</p>
-          <button className="btn full" onClick={() => save(`repforge_backup_${today()}.json`, new Blob([JSON.stringify(data)], { type: 'application/json' }))}><Icon n="download" /> Download backup</button>
+          <h2>Export</h2>
+          <p className="muted small">{signedIn ? 'Your data is in your Google Sheet. You can also download it as an Excel file.' : 'Demo data lives only in this browser. Download it as an Excel file to keep a copy.'}</p>
+          <button className="btn full" disabled={!data.log.length && !data.weights.length} onClick={() => exportAll(data, `repforge_${today()}`)}><Icon n="download" /> Download my data</button>
         </div>
         <div className="card">
           <h2>Appearance</h2>

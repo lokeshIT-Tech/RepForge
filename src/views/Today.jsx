@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Icon, Sheet } from '../ui.jsx';
 import { update } from '../store.js';
-import { byDate, routineFor, sessions, dayStatus, streak, summary, volume, fmt } from '../model.js';
+import { byDate, routineFor, sessions, dayStatus, summary, volume, fmt } from '../model.js';
 import { today, addDays, weekday, nice, short, iso, monthLabel, DAYS } from '../dates.js';
 import ExerciseSheet from './ExerciseSheet.jsx';
 import Picker from './Picker.jsx';
@@ -32,7 +32,7 @@ export default function Today({ data, exById }) {
               <p className="eyebrow">{date === t ? 'Today’s workout' : 'Workout'}</p>
               <span className="small muted">{nice(date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
             </div>
-            <p className="hero-title">{routine?.name || (entries.length ? 'Workout' : 'Rest day')}</p>
+            <p className="hero-title">{routine?.name || (entries.length ? 'Workout' : data.routines.length ? 'Rest day' : 'No plan yet')}</p>
             <div className="figures">
               <div><p className="eyebrow">Exercises</p><p className="mid">{doneCount}<small> / {ids.length}</small></p></div>
               <div><p className="eyebrow">Sets</p><p className="mid">{setCount}</p></div>
@@ -71,7 +71,7 @@ export default function Today({ data, exById }) {
                 </button>
               );
             })}
-            {!ids.length && <p className="empty">No workout planned. Choose a routine or add an exercise.</p>}
+            {!ids.length && <p className="empty">{data.routines.length ? 'No workout planned. Choose a routine or add an exercise.' : <>Add an exercise here, or <a href="#/plan">create your routines</a>.</>}</p>}
           </div>
           <button className="btn full dashed" onClick={() => setPicking(true)}><Icon n="plus" /> Add exercise</button>
         </section>
@@ -145,8 +145,7 @@ function WeekCard({ data, days, first, exById }) {
   const max = Math.max(1, ...groups.map(g => g[1]));
   return (
     <>
-      <div className="stats two">
-        <div className="card"><p className="eyebrow">Streak</p><p className="mid">{streak(data, days, first)}<small> days</small></p></div>
+      <div className="stats three">
         <div className="card"><p className="eyebrow">This week</p><p className="mid">{new Set(week.map(e => e.date)).size}<small> workouts</small></p></div>
         <div className="card"><p className="eyebrow">Week volume</p><p className="mid">{fmt(Math.round(week.reduce((a, e) => a + volume(e), 0)))}<small> kg</small></p></div>
         <div className="card"><p className="eyebrow">All time</p><p className="mid">{days.size}<small> workouts</small></p></div>

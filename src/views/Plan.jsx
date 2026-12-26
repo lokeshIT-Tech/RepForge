@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Icon, Tabs, Sheet } from '../ui.jsx';
 import { update } from '../store.js';
 import * as act from '../actions.js';
-import { TEMPLATES, applyTemplate, planFromHistory } from '../plans.js';
-import { clean, key } from '../model.js';
+import { planFromHistory } from '../plans.js';
+import { clean, key, groupsOf } from '../model.js';
 import { DAY_NAMES } from '../dates.js';
 import Picker from './Picker.jsx';
 
@@ -13,15 +13,21 @@ export default function Plan({ data, exById }) {
   const move = (r, i, by) => change(r.id, x => { const a = [...x.exercises]; [a[i], a[i + by]] = [a[i + by], a[i]]; return { ...x, exercises: a }; });
   const applyPlan = plan => { update(d => act.applySplit(d, plan)); setTab('week'); };
   const groups = [...new Set(data.exercises.map(e => e.group))];
+  const rebuild = () => {
+    const plan = planFromHistory(data.exercises, data.log);
+    if (!plan.routines.length) return alert('Not enough history yet: log a few weeks first.');
+    if (confirm(data.routines.length ? 'Replace your routines and week with the ones found in your history?' : 'Create routines and a week from your logged history?')) applyPlan(plan);
+  };
 
   return (
     <>
-      <div className="page-head"><div><h1>Plan</h1><p className="sub">Your split, routines and exercises</p></div></div>
-      <Tabs value={tab} onChange={setTab} options={[['week', 'Week'], ['routines', 'Routines'], ['exercises', 'Exercises'], ['splits', 'Splits']]} />
+      <div className="page-head"><div><h1>Plan</h1><p className="sub">Your week, routines and exercises</p></div></div>
+      <Tabs value={tab} onChange={setTab} options={[['week', 'Week'], ['routines', 'Routines'], ['exercises', 'Exercises']]} />
 
       {tab === 'week' && (
         <div className="card">
           <h2>Which routine on which day</h2>
+          {!data.routines.length && <p className="muted small">No routines yet. <button className="link" onClick={() => setTab('routines')}>Create one</button>, then pick its days here.</p>}
           {DAY_NAMES.map((name, i) => {
             const r = data.routines.find(x => x.id === data.week[i]);
             return (
@@ -35,11 +41,13 @@ export default function Plan({ data, exById }) {
               </div>
             );
           })}
+          {data.log.length > 0 && <button className="btn full mt" onClick={rebuild}>Build from my history</button>}
         </div>
       )}
 
       {tab === 'routines' && (
         <>
+          {!data.routines.length && <p className="empty">No routines yet. Create your first one, for example “Push” or “Chest day”.</p>}
           <div className="cards">
             {data.routines.map(r => (
               <div className="card" key={r.id}>
@@ -66,7 +74,8 @@ export default function Plan({ data, exById }) {
 
       {tab === 'exercises' && (
         <>
-          <button className="btn primary full" onClick={() => setEditing({ id: null, name: '', group: groups[0] || 'Chest' })}><Icon n="plus" /> New exercise</button>
+          <button className="btn primary full" onClick={() => setEditing({ id: null, name: '', group: '' })}><Icon n="plus" /> New exercise</button>
+          {!data.exercises.length && <p className="empty">No exercises yet. Add the ones you do.</p>}
           <div className="cards">
             {groups.map(g => (
               <div className="card" key={g}>
@@ -80,27 +89,8 @@ export default function Plan({ data, exById }) {
         </>
       )}
 
-      {tab === 'splits' && (
-        <div className="cards">
-          {Object.entries(TEMPLATES).map(([id, tpl]) => (
-            <div className="card" key={id}>
-              <h2>{tpl.label}</h2><p className="muted small">{tpl.hint}</p>
-              <button className="btn full" onClick={() => confirm(`Replace your routines and week with ${tpl.label}? Logged workouts are kept.`) && applyPlan(applyTemplate(tpl, data.exercises))}>Use this split</button>
-            </div>
-          ))}
-          <div className="card">
-            <h2>From my history</h2><p className="muted small">Rebuilds the week from what you actually did recently.</p>
-            <button className="btn full" onClick={() => {
-              const plan = planFromHistory(data.exercises, data.log);
-              if (!plan.routines.length) return alert('Not enough history yet: log a few weeks first.');
-              if (confirm('Replace your routines and week with the ones found in your history?')) applyPlan(plan);
-            }}>Rebuild</button>
-          </div>
-        </div>
-      )}
-
       {picking && <Picker data={data} exclude={data.routines.find(r => r.id === picking)?.exercises} onPick={id => change(picking, r => ({ ...r, exercises: [...r.exercises, id] }))} onClose={() => setPicking(null)} />}
-      {editing && <EditExercise data={data} ex={editing} groups={groups} onClose={() => setEditing(null)} />}
+      {editing && <EditExercise data={data} ex={editing} groups={groupsOf(data.exercises)} onClose={() => setEditing(null)} />}
     </>
   );
 }

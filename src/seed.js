@@ -20,9 +20,18 @@ export function seed() {
   return { ...plan, log, weights, override: {}, planHistory: [{ from: start, days: plan.week.map(Boolean) }], sample: true };
 }
 
-/** A new account: the exercise library and a push/pull/legs week, nothing logged. */
-export function starter() {
-  const exercises = Object.entries(LIBRARY).flatMap(([group, names]) => names.map(name => ({ id: uid(), name, group })));
-  const plan = applyTemplate(TEMPLATES.ppl, exercises);
-  return { ...plan, log: [], weights: [], override: {}, extra: {}, planHistory: [{ from: today(), days: plan.week.map(Boolean) }], sample: false, fresh: true };
+/** A new account starts empty: you create your own exercises and routines. */
+export const starter = () => ({ exercises: [], log: [], weights: [], routines: [], week: Array(7).fill(null), planHistory: [], override: {}, extra: {}, sample: false });
+
+/** Earlier builds filled new accounts with a default plan (marked `fresh`). Take it out, keeping anything you logged or added. */
+export function dropDefaults(d) {
+  if (!d.fresh) return d;
+  const { fresh, ...rest } = d;
+  const library = new Set(Object.values(LIBRARY).flat()), defaults = new Set(TEMPLATES.ppl.routines.map(r => r[0]));
+  const used = new Set(d.log.map(e => e.exId));
+  const routines = d.routines.filter(r => !defaults.has(r.name));
+  const inRoutine = new Set(routines.flatMap(r => r.exercises));
+  const exercises = d.exercises.filter(e => used.has(e.id) || inRoutine.has(e.id) || !library.has(e.name));
+  const week = d.week.map(id => (routines.some(r => r.id === id) ? id : null));
+  return { ...rest, exercises, routines, week, override: {}, planHistory: week.some(Boolean) ? d.planHistory : [] };
 }

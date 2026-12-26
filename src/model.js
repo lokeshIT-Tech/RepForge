@@ -1,6 +1,10 @@
 // Pure data helpers: no React, no storage.
 import { addDays, weekday, today } from './dates.js';
 
+export const GROUPS = ['Chest', 'Back', 'Shoulder', 'Biceps', 'Triceps', 'Leg', 'Core', 'Forearm'];
+export const groupsOf = exercises => [...new Set([...exercises.map(e => e.group), ...GROUPS])];
+/** Import is offered only while there is nothing of yours yet. */
+export const canImport = d => (d.sample ? !d.touched : !d.log.length && !d.weights.length);
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 export const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 export const key = s => clean(s).toLowerCase();
@@ -49,7 +53,7 @@ export function streak(data, dates, first) {
   let n = 0, d = today();
   if (!dates.has(d)) d = addDays(d, -1);
   while (first && d >= first) {
-    if (dates.has(d)) n++; else if (isTrainingDay(data.planHistory, d)) break;
+    if (dates.has(d)) n++; else if (isTrainingDay(data.planHistory, d) || !data.planHistory.some(p => p.days.some(Boolean))) break;
     d = addDays(d, -1);
   }
   return n;

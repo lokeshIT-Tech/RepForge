@@ -1,6 +1,6 @@
 // All app data. Demo mode keeps it in this browser. Signed in, the browser keeps a copy and syncs it with your Google Sheet.
 import { useSyncExternalStore } from 'react';
-import { seed, starter } from './seed.js';
+import { seed, starter, dropDefaults } from './seed.js';
 import * as google from './google.js';
 import { TABS, toRows, fromRows, merge3, stable } from './sheet.js';
 
@@ -37,7 +37,9 @@ addEventListener('storage', e => {
 });
 
 export function update(change) {
+  const before = data;
   data = { ...data, ...(typeof change === 'function' ? change(data) : change) };
+  if (data.sample && (data.log !== before.log || data.weights !== before.weights)) data = { ...data, touched: true };
   persist(); emit();
   if (mode === 'google') later();
 }
@@ -84,6 +86,7 @@ async function run() {
     } else if (!start) next = remote.data;
     else next = me.base ? merge3(me.base, start, remote.data) : remote.data;
 
+    next = dropDefaults(next);
     const want = toRows(next);
     const write = {};
     for (const t of Object.keys(TABS)) {

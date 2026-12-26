@@ -1,4 +1,6 @@
 node_modules/
 *.xlsx
+!public/RepForge_Template.xlsx
+!docs/RepForge_Template.xlsx
 *.csv
 *backup*.json

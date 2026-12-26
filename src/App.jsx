@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useData, useSync, startDemo, signIn, signOut, sync, hasSaveFailed } from './store.js';
 import { InstallButton } from './install.jsx';
+import { byDate, streak, canImport } from './model.js';
 import { Icon, Logo } from './ui.jsx';
 import Today from './views/Today.jsx';
 import Plan from './views/Plan.jsx';
@@ -22,12 +23,14 @@ export default function App() {
   const signedIn = google.mode === 'google';
   if (!data && signedIn) return <Connecting google={google} />;
   if (!data || route === 'welcome') return <Welcome returning={!!data} google={google} />;
+  const logged = byDate(data.log), run = streak(data, logged, [...logged.keys()].sort()[0]);
   const View = route === 'settings' ? Settings : (TABS.find(t => t[0] === route) || TABS[0])[2];
   return (
     <>
       <header className="top">
         <a href="#/today" className="logo"><Logo />RepForge</a>
         <div className="top-actions">
+          <a href="#/history" className={'streak' + (run ? ' on' : '')} aria-label={`Streak: ${run} days`} title="Workout streak"><Icon n="flame" />{run}</a>
           {signedIn && <button className={'sync ' + google.state} onClick={() => (google.state === 'auth' ? signIn() : sync())}>{SYNC[google.state] || 'Sync'}</button>}
           <a href="#/settings" className="icon-btn" aria-label="Settings"><Icon n="gear" /></a>
         </div>
@@ -35,9 +38,9 @@ export default function App() {
       <main>
         {google.state === 'auth' && <div className="demo-bar"><span className="grow">Signed out of Google. Changes stay on this device until you reconnect.</span><button className="btn primary small" onClick={signIn}>Reconnect</button></div>}
         {google.state === 'error' && <div className="demo-bar bad" role="alert"><span className="grow">{google.error}</span><button className="btn small" onClick={sync}>Retry</button></div>}
-        {signedIn && data.fresh && !data.log.length && <div className="demo-bar"><span className="grow">Your sheet is ready. Import your old workout and weight sheets.</span><a className="btn primary small" href="#/settings">Import</a></div>}
-        {data.sample && <div className="demo-bar"><span className="grow">You’re exploring the demo with sample data.</span><a className="btn primary small" href="#/settings">Import sheets</a></div>}
-        {hasSaveFailed() && <div className="demo-bar bad">This browser could not save. Download a backup from Settings.</div>}
+        {signedIn && canImport(data) && <div className="demo-bar"><span className="grow">Your sheet is empty. Add your own routines in Plan, or import past data.</span><a className="btn primary small" href="#/settings">Import</a></div>}
+        {data.sample && <div className="demo-bar"><span className="grow">You’re exploring the demo with sample data.</span>{canImport(data) && <a className="btn primary small" href="#/settings">Import</a>}</div>}
+        {hasSaveFailed() && <div className="demo-bar bad">This browser could not save. Download your data from Settings.</div>}
         <View data={data} exById={exById} />
       </main>
       <nav className="bottom-nav">
@@ -64,9 +67,9 @@ function Connecting({ google }) {
 
 const FEATURES = [
   ['today', 'Today’s workout', 'Your routine for the day, with last time’s weights beside every exercise.'],
-  ['plan', 'Any split', 'Push/pull/legs, bro split, upper/lower or your own, on the days you choose.'],
+  ['plan', 'Any split', 'Build push/pull/legs, a bro split or your own routines, on the days you choose.'],
   ['progress', 'Progress', 'Top weight, reps and volume for each exercise, plus a completion calendar.'],
-  ['download', 'Your data', 'Import your Excel sheets, search any date range and export it again.'],
+  ['download', 'Your data', 'Import an Excel file, search any date range and export it again.'],
 ];
 const TRUST = [['check', 'Free, with no ads and no trackers'], ['check', 'Signed in, your data is saved to a sheet in your own Google Drive'], ['check', 'Works on phone and desktop, and installs like an app']];
 
